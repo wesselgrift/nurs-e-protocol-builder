@@ -124,6 +124,25 @@
   }
   .tab:hover { color: var(--text-secondary); }
   .tab.active { color: var(--text-primary); border-bottom-color: var(--accent); }
+  .tab-spacer { flex: 1; }
+  .tab-action {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 12px;
+    margin: 6px 8px 6px 0;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: var(--sans);
+    background: var(--accent);
+    color: #fff;
+    border: 1px solid var(--accent);
+    transition: all .15s;
+    align-self: center;
+  }
+  .tab-action:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
   .panel-left textarea {
     flex: 1;
     border: none;
@@ -139,6 +158,22 @@
   .panel-left textarea::placeholder { color: var(--text-muted); }
 
   /* --- Right Panel --- */
+  .panel-right-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .editor-toolbar {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    flex-shrink: 0;
+  }
   .panel-right {
     flex: 1;
     overflow-y: auto;
@@ -149,13 +184,105 @@
   .panel-right::-webkit-scrollbar-track { background: transparent; }
   .panel-right::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
   .panel-right::-webkit-scrollbar-thumb:hover { background: #b0b5bc; }
+  .toolbar-btn {
+    font-size: 12px;
+    font-weight: 450;
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: var(--sans);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    transition: all .15s;
+  }
+  .toolbar-btn:hover {
+    background: var(--bg-overlay);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+  .toolbar-btn-accent {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    font-weight: 500;
+  }
+  .toolbar-btn-accent:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: #fff;
+  }
+  .toolbar-spacer { flex: 1; }
+
+  /* --- Step Inserter --- */
+  .step-inserter {
+    height: 28px;
+    position: relative;
+    cursor: pointer;
+    z-index: 2;
+  }
+  .step-inserter-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    opacity: 0;
+    transition: opacity .12s;
+  }
+  .step-inserter-line::before {
+    content: '';
+    flex: 1;
+    height: 2px;
+    background: #3b82f6;
+    border-radius: 1px;
+  }
+  .step-inserter:hover .step-inserter-line { opacity: 1; }
+  .step-inserter-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #3b82f6;
+    background: var(--bg-surface);
+    color: #3b82f6;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+    margin: 0 -1px;
+    transition: background .1s, color .1s;
+    font-family: var(--sans);
+    opacity: 0;
+  }
+  .step-inserter:hover .step-inserter-btn { opacity: 1; }
+  .step-inserter-btn:hover {
+    background: #3b82f6;
+    color: #fff;
+  }
 
   /* --- Step Card --- */
   .step-card {
     background: var(--bg-surface);
     border: 1px solid var(--border);
     border-radius: 8px;
-    margin-bottom: 10px;
+    transition: border-color .3s;
+  }
+  .step-card.step-highlight {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, .2);
+    animation: step-flash 2s ease-out forwards;
+  }
+  @keyframes step-flash {
+    0% { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, .25); }
+    70% { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, .15); }
+    100% { border-color: var(--border); box-shadow: 0 0 0 0 transparent; }
   }
   .step-header {
     display: flex;
@@ -506,8 +633,6 @@
   <span class="step-count" id="step-count"></span>
   <div class="spacer"></div>
   <button class="btn btn-danger" onclick="clearAll()">Clear</button>
-  <button class="btn" onclick="exportXml()">Export XML</button>
-  <button class="btn btn-primary" onclick="parseXml()">Parse XML</button>
 </header>
 
 <div class="container">
@@ -515,14 +640,20 @@
     <div class="tab-bar">
       <div class="tab active" id="tab-input" onclick="switchTab('input')">Input</div>
       <div class="tab" id="tab-output" onclick="switchTab('output')">Output</div>
+      <div class="tab-spacer"></div>
+      <button class="tab-action" id="btn-parse" onclick="parseXml()">Parse XML</button>
+      <button class="tab-action" id="btn-generate" onclick="exportXml()" style="display:none">Generate XML</button>
     </div>
     <textarea id="xml-input" placeholder="Paste your protocol XML here..." oninput="saveState()"></textarea>
-    <textarea id="xml-output" style="display:none" readonly placeholder="Click 'Export XML' to generate output..."></textarea>
+    <textarea id="xml-output" style="display:none" readonly placeholder="Click 'Generate XML' to generate output..."></textarea>
   </div>
-  <div class="panel-right" id="editor">
-    <div class="empty-state">
-      <p><strong>No protocol loaded</strong></p>
-      <p>Paste XML in the left panel and click Parse XML</p>
+  <div class="panel-right-wrap">
+    <div class="editor-toolbar" id="editor-toolbar"></div>
+    <div class="panel-right" id="editor">
+      <div class="empty-state">
+        <p><strong>No protocol loaded</strong></p>
+        <p>Paste XML in the left panel and click Parse XML</p>
+      </div>
     </div>
   </div>
 </div>
@@ -569,6 +700,8 @@ function switchTab(tab) {
   document.getElementById('tab-output').classList.toggle('active', tab === 'output');
   document.getElementById('xml-input').style.display = tab === 'input' ? '' : 'none';
   document.getElementById('xml-output').style.display = tab === 'output' ? '' : 'none';
+  document.getElementById('btn-parse').style.display = tab === 'input' ? '' : 'none';
+  document.getElementById('btn-generate').style.display = tab === 'output' ? '' : 'none';
 }
 
 function updateStepCount() {
@@ -728,23 +861,102 @@ function escXml(s) {
 }
 
 // --- Rendering ---
+let pendingHighlightIndex = -1;
+
 function render() {
   const editor = document.getElementById('editor');
   editor.innerHTML = '';
   updateStepCount();
+  updateToolbar();
   saveState();
   if (!state.steps.length) {
     editor.innerHTML = '<div class="empty-state"><p><strong>No protocol loaded</strong></p><p>Paste XML in the left panel and click Parse XML</p></div>';
     return;
   }
+
+  editor.appendChild(renderStepInserter(0));
   state.steps.forEach((step, si) => {
     editor.appendChild(renderStep(step, si));
+    editor.appendChild(renderStepInserter(si + 1));
   });
   const addBtn = document.createElement('button');
   addBtn.className = 'add-step-btn';
   addBtn.textContent = '+ Add Step';
-  addBtn.onclick = () => { state.steps.push({ id: 'new_step_' + Date.now(), children: [] }); render(); };
+  addBtn.onclick = addNewStep;
   editor.appendChild(addBtn);
+
+  if (pendingHighlightIndex >= 0) {
+    const idx = pendingHighlightIndex;
+    pendingHighlightIndex = -1;
+    requestAnimationFrame(() => highlightStep(idx));
+  }
+}
+
+function updateToolbar() {
+  const bar = document.getElementById('editor-toolbar');
+  bar.innerHTML = '';
+
+  if (!state.steps.length) return;
+
+  const allCollapsed = state.steps.every(s => s._collapsed);
+
+  const toggleBtn = document.createElement('button');
+  toggleBtn.className = 'toolbar-btn';
+  toggleBtn.textContent = allCollapsed ? 'Expand All' : 'Collapse All';
+  toggleBtn.onclick = () => {
+    const target = !allCollapsed;
+    state.steps.forEach(s => s._collapsed = target);
+    render();
+  };
+  bar.appendChild(toggleBtn);
+
+  const spacer = document.createElement('div');
+  spacer.className = 'toolbar-spacer';
+  bar.appendChild(spacer);
+
+  const addBtn = document.createElement('button');
+  addBtn.className = 'toolbar-btn toolbar-btn-accent';
+  addBtn.textContent = '+ Add Step';
+  addBtn.onclick = addNewStep;
+  bar.appendChild(addBtn);
+}
+
+function addNewStep() {
+  insertStepAt(state.steps.length);
+}
+
+function insertStepAt(index) {
+  const newStep = { id: 'new_step_' + Date.now(), children: [] };
+  state.steps.splice(index, 0, newStep);
+  pendingHighlightIndex = index;
+  render();
+}
+
+function renderStepInserter(index) {
+  const wrap = document.createElement('div');
+  wrap.className = 'step-inserter';
+  wrap.onclick = () => insertStepAt(index);
+  const line = document.createElement('div');
+  line.className = 'step-inserter-line';
+  const btn = document.createElement('button');
+  btn.className = 'step-inserter-btn';
+  btn.textContent = '+';
+  btn.onclick = (e) => { e.stopPropagation(); insertStepAt(index); };
+  line.appendChild(btn);
+  const lineAfter = document.createElement('span');
+  lineAfter.style.cssText = 'flex:1;height:2px;background:#3b82f6;border-radius:1px;';
+  line.appendChild(lineAfter);
+  wrap.appendChild(line);
+  return wrap;
+}
+
+function highlightStep(index) {
+  const cards = document.getElementById('editor').querySelectorAll('.step-card');
+  const card = cards[index];
+  if (!card) return;
+  card.classList.add('step-highlight');
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  card.addEventListener('animationend', () => card.classList.remove('step-highlight'), { once: true });
 }
 
 function renderStep(step, si) {
