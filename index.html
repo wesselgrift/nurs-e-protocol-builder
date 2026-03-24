@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protocol Builder</title>
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --bg-surface: #ffffff;
+    --bg-overlay: #f3f4f6;
+    --bg-raised: #e9ecef;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-muted: #9ca3af;
+    --accent: #10b981;
+    --accent-hover: #059669;
+    --input-bg: #ffffff;
+    --input-border: #e5e7eb;
+    --input-focus: #10b98133;
+    --mono: 'SF Mono', 'Fira Code', 'JetBrains Mono', 'Cascadia Code', monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text-primary);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* --- Header --- */
+  header {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 48px;
+    flex-shrink: 0;
+  }
+  header h1 {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+  }
+  header .sep {
+    width: 1px;
+    height: 20px;
+    background: var(--border);
+  }
+  header .btn {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 450;
+    font-family: var(--sans);
+    transition: all .15s;
+  }
+  header .btn:hover {
+    background: var(--bg-overlay);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+  header .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    font-weight: 500;
+  }
+  header .btn-primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+  header .btn-danger { color: #dc2626; border-color: var(--border); }
+  header .btn-danger:hover { background: #fef2f2; border-color: #fca5a5; }
+  header .spacer { flex: 1; }
+  header .step-count {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- Layout --- */
+  .container { display: flex; flex: 1; overflow: hidden; }
+
+  /* --- Left Panel --- */
+  .panel-left {
+    width: 420px;
+    min-width: 320px;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .tab-bar {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    padding: 0 4px;
+  }
+  .tab {
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 450;
+    cursor: pointer;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    transition: all .15s;
+  }
+  .tab:hover { color: var(--text-secondary); }
+  .tab.active { color: var(--text-primary); border-bottom-color: var(--accent); }
+  .panel-left textarea {
+    flex: 1;
+    border: none;
+    resize: none;
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    outline: none;
+    background: var(--bg);
+    color: var(--text-primary);
+  }
+  .panel-left textarea::placeholder { color: var(--text-muted); }
+
+  /* --- Right Panel --- */
+  .panel-right {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 32px;
+    background: var(--bg);
+  }
+  .panel-right::-webkit-scrollbar { width: 6px; }
+  .panel-right::-webkit-scrollbar-track { background: transparent; }
+  .panel-right::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+  .panel-right::-webkit-scrollbar-thumb:hover { background: #b0b5bc; }
+
+  /* --- Step Card --- */
+  .step-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .step-card.collapsed .step-header { border-bottom-color: transparent; }
+  .step-card.collapsed .step-body { display: none; }
+  .step-chevron {
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: transform .15s;
+    flex-shrink: 0;
+    border-radius: 4px;
+  }
+  .step-chevron:hover { color: var(--text-secondary); background: var(--bg-overlay); }
+  .step-chevron svg { width: 14px; height: 14px; }
+  .step-card.collapsed .step-chevron { transform: rotate(-90deg); }
+  .step-header .step-num {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    min-width: 14px;
+  }
+  .step-header input {
+    font-weight: 500;
+    font-size: 13px;
+    font-family: var(--mono);
+    flex: 1;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 3px 6px;
+    color: var(--text-primary);
+    transition: all .15s;
+  }
+  .step-header input:hover { border-color: var(--border); }
+  .step-header input:focus { border-color: var(--accent); background: var(--input-bg); outline: none; box-shadow: 0 0 0 2px var(--input-focus); }
+  .step-body { padding: 6px 12px 8px; }
+
+  /* --- Shared element row --- */
+  .el-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 10px;
+    margin: 3px 0;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    transition: border-color .1s;
+  }
+  .el-row:hover { border-color: var(--border); }
+  .el-tag {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .el-content { flex: 1; line-height: 1.5; }
+  .el-content textarea,
+  .el-content input {
+    width: 100%;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 5px;
+    padding: 6px 8px;
+    font-size: 13px;
+    font-family: var(--sans);
+    color: var(--text-primary);
+    transition: all .15s;
+    line-height: 1.5;
+  }
+  .el-content textarea { resize: vertical; min-height: 38px; }
+  .el-content textarea:focus,
+  .el-content input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px var(--input-focus); }
+
+  /* --- Actions (hover) --- */
+  .el-actions {
+    display: flex;
+    gap: 1px;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity .12s;
+  }
+  .el-row:hover > .el-actions,
+  .el-branch:hover > .branch-header > .el-actions,
+  .el-if:hover > .branch-header > .el-actions { opacity: 1; }
+  .el-actions button,
+  .step-actions button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 3px 5px;
+    font-size: 13px;
+    color: var(--text-muted);
+    border-radius: 4px;
+    transition: all .1s;
+    line-height: 1;
+  }
+  .el-actions button:hover,
+  .step-actions button:hover {
+    background: var(--bg-raised);
+    color: var(--text-secondary);
+  }
+
+  .step-actions { display: flex; gap: 1px; }
+
+  /* --- Say --- */
+  .el-say { background: #dbeafe; }
+  .el-say .el-tag { background: #bfdbfe; color: #1d4ed8; }
+
+  /* --- Ask --- */
+  .el-ask { background: #d1fae5; }
+  .el-ask .el-tag { background: #a7f3d0; color: #047857; }
+
+  /* --- Branch --- */
+  .el-branch {
+    background: var(--bg-overlay);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin: 4px 0;
+  }
+  .branch-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .branch-header .el-tag { background: rgba(249, 115, 22, .12); color: #ea580c; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 4px; }
+  .branch-header .attr-label { color: var(--text-muted); font-size: 12px; }
+  .branch-header input {
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 13px;
+    font-family: var(--mono);
+    color: #ea580c;
+    width: 140px;
+    transition: all .15s;
+  }
+  .branch-header input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px var(--input-focus); }
+  .branch-header .el-actions { margin-left: auto; }
+  .branch-body {
+    padding-left: 14px;
+    margin-left: 10px;
+    border-left: 2px solid var(--border);
+  }
+
+  /* --- If --- */
+  .el-if {
+    background: var(--bg-overlay);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin: 4px 0;
+  }
+  .el-if > .branch-header .el-tag { background: rgba(168, 85, 247, .12); color: #7c3aed; }
+  .el-if > .branch-header input {
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: #7c3aed;
+    width: 220px;
+    transition: all .15s;
+  }
+  .el-if > .branch-header input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px var(--input-focus); }
+  .el-if .branch-body {
+    padding-left: 14px;
+    margin-left: 10px;
+    border-left: 2px solid var(--border);
+  }
+
+  /* --- Goto --- */
+  .el-goto { background: rgba(100, 116, 139, .05); }
+  .el-goto .el-tag { background: rgba(100, 116, 139, .12); color: #475569; }
+  .el-goto select {
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .el-goto select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px var(--input-focus); }
+
+  /* --- End --- */
+  .el-end { background: rgba(239, 68, 68, .05); }
+  .el-end .el-tag { background: rgba(239, 68, 68, .12); color: #dc2626; }
+
+  /* --- Capture key --- */
+  .capture-key {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .capture-key input {
+    font-family: var(--mono) !important;
+    font-size: 11px !important;
+    color: var(--text-muted) !important;
+    padding: 2px 6px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+  }
+  .capture-key input:hover { border-color: var(--border) !important; }
+  .capture-key input:focus { border-color: var(--accent) !important; background: var(--input-bg) !important; }
+
+  /* --- Add bar --- */
+  .add-bar {
+    display: flex;
+    gap: 4px;
+    padding: 6px 0 2px;
+    flex-wrap: wrap;
+    opacity: 0;
+    transition: opacity .15s;
+  }
+  .step-body:hover > .add-bar,
+  .branch-body:hover > .add-bar { opacity: 1; }
+  .add-bar button {
+    font-size: 11px;
+    padding: 3px 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    border-radius: 5px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-family: var(--sans);
+    transition: all .15s;
+  }
+  .add-bar button:hover {
+    background: var(--bg-raised);
+    border-color: var(--border-strong);
+    color: var(--text-secondary);
+  }
+
+  /* --- Add step button --- */
+  .add-step-btn {
+    display: block;
+    margin: 12px auto;
+    padding: 8px 24px;
+    background: transparent;
+    border: 1px dashed var(--border-strong);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: var(--sans);
+    transition: all .15s;
+  }
+  .add-step-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(62, 207, 142, .05);
+  }
+
+  /* --- Empty state --- */
+  .empty-state {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 80px 20px;
+  }
+  .empty-state p { margin-top: 6px; font-size: 13px; }
+  .empty-state strong { color: var(--text-secondary); font-weight: 500; }
+
+  /* --- Toast --- */
+  .toast-container {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+  }
+  .toast {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.06);
+    animation: toast-in .2s ease-out;
+  }
+  .toast.hiding { animation: toast-out .2s ease-in forwards; }
+  .toast button {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 0;
+    font-family: var(--sans);
+  }
+  .toast button:hover { color: var(--accent-hover); }
+  .toast .toast-timer {
+    width: 48px;
+    height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .toast .toast-timer-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 1px;
+    animation: timer-shrink var(--duration) linear forwards;
+  }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes toast-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(8px); } }
+  @keyframes timer-shrink { from { width: 100%; } to { width: 0%; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Protocol Builder</h1>
+  <div class="sep"></div>
+  <span class="step-count" id="step-count"></span>
+  <div class="spacer"></div>
+  <button class="btn btn-danger" onclick="clearAll()">Clear</button>
+  <button class="btn" onclick="exportXml()">Export XML</button>
+  <button class="btn btn-primary" onclick="parseXml()">Parse XML</button>
+</header>
+
+<div class="container">
+  <div class="panel-left">
+    <div class="tab-bar">
+      <div class="tab active" id="tab-input" onclick="switchTab('input')">Input</div>
+      <div class="tab" id="tab-output" onclick="switchTab('output')">Output</div>
+    </div>
+    <textarea id="xml-input" placeholder="Paste your protocol XML here..." oninput="saveState()"></textarea>
+    <textarea id="xml-output" style="display:none" readonly placeholder="Click 'Export XML' to generate output..."></textarea>
+  </div>
+  <div class="panel-right" id="editor">
+    <div class="empty-state">
+      <p><strong>No protocol loaded</strong></p>
+      <p>Paste XML in the left panel and click Parse XML</p>
+    </div>
+  </div>
+</div>
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+const LS_KEY = 'protocol-builder-state';
+let state = { steps: [], metaRaw: '', systemRaw: '' };
+
+function saveState() {
+  localStorage.setItem(LS_KEY, JSON.stringify({
+    state,
+    xmlInput: document.getElementById('xml-input').value,
+  }));
+}
+
+function loadState() {
+  const raw = localStorage.getItem(LS_KEY);
+  if (!raw) return;
+  try {
+    const saved = JSON.parse(raw);
+    if (saved.state) {
+      state = saved.state;
+    }
+    if (saved.xmlInput) {
+      document.getElementById('xml-input').value = saved.xmlInput;
+    }
+    render();
+  } catch (e) {}
+}
+
+function clearAll() {
+  if (!confirm('Clear all data and start fresh?')) return;
+  localStorage.removeItem(LS_KEY);
+  state = { steps: [], metaRaw: '', systemRaw: '' };
+  document.getElementById('xml-input').value = '';
+  document.getElementById('xml-output').value = '';
+  switchTab('input');
+  render();
+}
+
+function switchTab(tab) {
+  document.getElementById('tab-input').classList.toggle('active', tab === 'input');
+  document.getElementById('tab-output').classList.toggle('active', tab === 'output');
+  document.getElementById('xml-input').style.display = tab === 'input' ? '' : 'none';
+  document.getElementById('xml-output').style.display = tab === 'output' ? '' : 'none';
+}
+
+function updateStepCount() {
+  const el = document.getElementById('step-count');
+  el.textContent = state.steps.length ? state.steps.length + ' steps' : '';
+}
+
+// --- XML Parsing ---
+function parseXml() {
+  const raw = document.getElementById('xml-input').value.trim();
+  if (!raw) return;
+
+  let xmlStr = raw;
+  if (xmlStr.includes('</output>')) {
+    xmlStr = xmlStr.replace(/<\/?output>/g, '');
+  }
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(xmlStr, 'text/xml');
+  const err = doc.querySelector('parsererror');
+  if (err) { alert('XML parse error:\n' + err.textContent); return; }
+
+  const prompt = doc.querySelector('prompt');
+  if (!prompt) { alert('No <prompt> element found'); return; }
+
+  const meta = prompt.querySelector('meta');
+  const system = prompt.querySelector('system');
+  state.metaRaw = meta ? serializeNode(meta, 1) : '';
+  state.systemRaw = system ? serializeNode(system, 1) : '';
+
+  const flow = prompt.querySelector('flow');
+  if (!flow) { alert('No <flow> element found'); return; }
+
+  state.steps = [];
+  for (const child of flow.children) {
+    if (child.tagName === 'step') {
+      state.steps.push(parseStep(child));
+    }
+  }
+  render();
+}
+
+function parseStep(node) {
+  return { id: node.getAttribute('id') || '', children: parseChildren(node) };
+}
+
+function parseChildren(parent) {
+  const els = [];
+  for (const node of parent.children) {
+    switch (node.tagName) {
+      case 'say':
+        els.push({ type: 'say', text: node.textContent.trim() });
+        break;
+      case 'ask':
+        els.push({ type: 'ask', capture: node.getAttribute('capture') || '', text: node.textContent.trim() });
+        break;
+      case 'branch':
+        els.push({ type: 'branch', on: node.getAttribute('on') || '', children: parseChildren(node) });
+        break;
+      case 'if':
+        els.push({ type: 'if', test: node.getAttribute('test') || '', children: parseChildren(node) });
+        break;
+      case 'goto':
+        els.push({ type: 'goto', step: node.getAttribute('step') || '' });
+        break;
+      case 'end':
+        els.push({ type: 'end', reason: node.getAttribute('reason') || '' });
+        break;
+    }
+  }
+  return els;
+}
+
+function serializeNode(node, indent) {
+  const s = new XMLSerializer();
+  let xml = s.serializeToString(node);
+  xml = xml.replace(/ xmlns="[^"]*"/g, '');
+  return indentXml(xml, indent);
+}
+
+function indentXml(xml, baseIndent) {
+  const pad = '    '.repeat(baseIndent);
+  let result = '';
+  let depth = 0;
+  const tokens = xml.replace(/>\s*</g, '>\n<').split('\n');
+  for (const token of tokens) {
+    const t = token.trim();
+    if (!t) continue;
+    if (t.startsWith('</')) depth--;
+    result += pad + '    '.repeat(Math.max(0, depth)) + t + '\n';
+    if (t.startsWith('<') && !t.startsWith('</') && !t.endsWith('/>') && !t.includes('</')) depth++;
+  }
+  return result;
+}
+
+// --- XML Export ---
+function exportXml() {
+  let xml = '<prompt>\n';
+  if (state.metaRaw) xml += state.metaRaw;
+  if (state.systemRaw) xml += state.systemRaw;
+  xml += '\n\n    <flow>\n';
+  for (const step of state.steps) {
+    xml += exportStep(step, 2);
+  }
+  xml += '    </flow>\n';
+  xml += '</prompt>\n';
+  document.getElementById('xml-output').value = xml;
+  switchTab('output');
+}
+
+function exportStep(step, depth) {
+  const pad = '    '.repeat(depth);
+  let xml = pad + '<step id="' + escXml(step.id) + '">\n';
+  xml += exportChildren(step.children, depth + 1);
+  xml += pad + '</step>\n\n';
+  return xml;
+}
+
+function exportChildren(children, depth) {
+  let xml = '';
+  for (const el of children) {
+    const pad = '    '.repeat(depth);
+    switch (el.type) {
+      case 'say':
+        xml += pad + '<say>' + escXml(el.text) + '</say>\n';
+        break;
+      case 'ask':
+        if (el.capture) {
+          xml += pad + '<ask capture="' + escXml(el.capture) + '">' + escXml(el.text) + '</ask>\n';
+        } else {
+          xml += pad + '<ask>' + escXml(el.text) + '</ask>\n';
+        }
+        break;
+      case 'branch':
+        xml += pad + '<branch on="' + escXml(el.on) + '">\n';
+        xml += exportChildren(el.children, depth + 1);
+        xml += pad + '</branch>\n';
+        break;
+      case 'if':
+        xml += pad + '<if test="' + escXml(el.test) + '">\n';
+        xml += exportChildren(el.children, depth + 1);
+        xml += pad + '</if>\n';
+        break;
+      case 'goto':
+        xml += pad + '<goto step="' + escXml(el.step) + '"/>\n';
+        break;
+      case 'end':
+        xml += pad + '<end reason="' + escXml(el.reason) + '"/>\n';
+        break;
+    }
+  }
+  return xml;
+}
+
+function escXml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// --- Rendering ---
+function render() {
+  const editor = document.getElementById('editor');
+  editor.innerHTML = '';
+  updateStepCount();
+  saveState();
+  if (!state.steps.length) {
+    editor.innerHTML = '<div class="empty-state"><p><strong>No protocol loaded</strong></p><p>Paste XML in the left panel and click Parse XML</p></div>';
+    return;
+  }
+  state.steps.forEach((step, si) => {
+    editor.appendChild(renderStep(step, si));
+  });
+  const addBtn = document.createElement('button');
+  addBtn.className = 'add-step-btn';
+  addBtn.textContent = '+ Add Step';
+  addBtn.onclick = () => { state.steps.push({ id: 'new_step_' + Date.now(), children: [] }); render(); };
+  editor.appendChild(addBtn);
+}
+
+function renderStep(step, si) {
+  if (step._collapsed === undefined) step._collapsed = false;
+
+  const card = document.createElement('div');
+  card.className = 'step-card' + (step._collapsed ? ' collapsed' : '');
+
+  const header = document.createElement('div');
+  header.className = 'step-header';
+
+  const chevron = document.createElement('span');
+  chevron.className = 'step-chevron';
+  chevron.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6L8 9.5L11.5 6"/></svg>';
+  chevron.onclick = () => { step._collapsed = !step._collapsed; render(); };
+  header.appendChild(chevron);
+
+  const num = document.createElement('span');
+  num.className = 'step-num';
+  num.textContent = (si + 1);
+  header.appendChild(num);
+
+  const idInput = document.createElement('input');
+  idInput.value = step.id;
+  idInput.spellcheck = false;
+  idInput.onchange = () => { step.id = idInput.value; saveState(); };
+  header.appendChild(idInput);
+
+  const actions = document.createElement('div');
+  actions.className = 'step-actions';
+  if (si > 0) actions.appendChild(mkBtn('↑', () => { swap(state.steps, si, si - 1); render(); }));
+  if (si < state.steps.length - 1) actions.appendChild(mkBtn('↓', () => { swap(state.steps, si, si + 1); render(); }));
+  actions.appendChild(mkBtn('✕', () => { deleteWithUndo(state.steps, si, 'Step "' + step.id + '"'); }));
+  header.appendChild(actions);
+  card.appendChild(header);
+
+  const body = document.createElement('div');
+  body.className = 'step-body';
+  renderElements(body, step.children, [si]);
+  card.appendChild(body);
+  return card;
+}
+
+function renderElements(container, children, path) {
+  children.forEach((el, i) => {
+    container.appendChild(renderElement(el, children, i, path));
+  });
+  container.appendChild(renderAddBar(children, path));
+}
+
+function renderElement(el, siblings, idx, parentPath) {
+  const fullPath = [...parentPath, idx];
+
+  switch (el.type) {
+    case 'say': return renderSay(el, siblings, idx, fullPath);
+    case 'ask': return renderAsk(el, siblings, idx, fullPath);
+    case 'branch': return renderBranch(el, siblings, idx, fullPath);
+    case 'if': return renderIf(el, siblings, idx, fullPath);
+    case 'goto': return renderGoto(el, siblings, idx, fullPath);
+    case 'end': return renderEnd(el, siblings, idx, fullPath);
+  }
+}
+
+function renderSay(el, siblings, idx) {
+  const row = document.createElement('div');
+  row.className = 'el-row el-say';
+  row.innerHTML = '<span class="el-tag">say</span>';
+  const content = document.createElement('div');
+  content.className = 'el-content';
+  const ta = document.createElement('textarea');
+  ta.value = el.text;
+  ta.rows = Math.max(1, Math.ceil(el.text.length / 70));
+  ta.onchange = () => { el.text = ta.value; saveState(); };
+  content.appendChild(ta);
+  row.appendChild(content);
+  row.appendChild(elActions(siblings, idx));
+  return row;
+}
+
+function renderAsk(el, siblings, idx) {
+  const row = document.createElement('div');
+  row.className = 'el-row el-ask';
+  row.innerHTML = '<span class="el-tag">ask</span>';
+  const content = document.createElement('div');
+  content.className = 'el-content';
+  const ta = document.createElement('textarea');
+  ta.value = el.text;
+  ta.rows = Math.max(1, Math.ceil(el.text.length / 70));
+  ta.onchange = () => { el.text = ta.value; saveState(); };
+  content.appendChild(ta);
+  const capDiv = document.createElement('div');
+  capDiv.className = 'capture-key';
+  const capLabel = document.createTextNode('capture ');
+  capDiv.appendChild(capLabel);
+  const capInput = document.createElement('input');
+  capInput.value = el.capture;
+  capInput.spellcheck = false;
+  capInput.onchange = () => { el.capture = capInput.value; saveState(); };
+  capDiv.appendChild(capInput);
+  content.appendChild(capDiv);
+  row.appendChild(content);
+  row.appendChild(elActions(siblings, idx));
+  return row;
+}
+
+function renderBranch(el, siblings, idx, fullPath) {
+  const wrap = document.createElement('div');
+  wrap.className = 'el-branch';
+  const header = document.createElement('div');
+  header.className = 'branch-header';
+  header.innerHTML = '<span class="el-tag">branch</span>';
+  const attrLabel = document.createElement('span');
+  attrLabel.className = 'attr-label';
+  attrLabel.textContent = 'on';
+  header.appendChild(attrLabel);
+  const onInput = document.createElement('input');
+  onInput.value = el.on;
+  onInput.spellcheck = false;
+  onInput.onchange = () => { el.on = onInput.value; saveState(); };
+  header.appendChild(onInput);
+  header.appendChild(elActions(siblings, idx));
+  wrap.appendChild(header);
+  const body = document.createElement('div');
+  body.className = 'branch-body';
+  renderElements(body, el.children, fullPath);
+  wrap.appendChild(body);
+  return wrap;
+}
+
+function renderIf(el, siblings, idx, fullPath) {
+  const wrap = document.createElement('div');
+  wrap.className = 'el-if';
+  const header = document.createElement('div');
+  header.className = 'branch-header';
+  header.innerHTML = '<span class="el-tag">if</span>';
+  const attrLabel = document.createElement('span');
+  attrLabel.className = 'attr-label';
+  attrLabel.textContent = 'test';
+  header.appendChild(attrLabel);
+  const testInput = document.createElement('input');
+  testInput.value = el.test;
+  testInput.spellcheck = false;
+  testInput.onchange = () => { el.test = testInput.value; saveState(); };
+  header.appendChild(testInput);
+  header.appendChild(elActions(siblings, idx));
+  wrap.appendChild(header);
+  const body = document.createElement('div');
+  body.className = 'branch-body';
+  renderElements(body, el.children, fullPath);
+  wrap.appendChild(body);
+  return wrap;
+}
+
+function renderGoto(el, siblings, idx) {
+  const row = document.createElement('div');
+  row.className = 'el-row el-goto';
+  row.innerHTML = '<span class="el-tag">goto</span>';
+  const content = document.createElement('div');
+  content.className = 'el-content';
+  const sel = document.createElement('select');
+  const ids = state.steps.map(s => s.id);
+  if (!ids.includes(el.step)) {
+    const opt = document.createElement('option');
+    opt.value = el.step;
+    opt.textContent = el.step + ' (missing)';
+    sel.appendChild(opt);
+  }
+  for (const id of ids) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = id;
+    opt.selected = id === el.step;
+    sel.appendChild(opt);
+  }
+  sel.onchange = () => { el.step = sel.value; saveState(); };
+  content.appendChild(sel);
+  row.appendChild(content);
+  row.appendChild(elActions(siblings, idx));
+  return row;
+}
+
+function renderEnd(el, siblings, idx) {
+  const row = document.createElement('div');
+  row.className = 'el-row el-end';
+  row.innerHTML = '<span class="el-tag">end</span>';
+  const content = document.createElement('div');
+  content.className = 'el-content';
+  const inp = document.createElement('input');
+  inp.value = el.reason;
+  inp.placeholder = 'reason';
+  inp.spellcheck = false;
+  inp.onchange = () => { el.reason = inp.value; saveState(); };
+  content.appendChild(inp);
+  row.appendChild(content);
+  row.appendChild(elActions(siblings, idx));
+  return row;
+}
+
+function renderAddBar(siblings, path) {
+  const bar = document.createElement('div');
+  bar.className = 'add-bar';
+  const types = [
+    ['+ say', { type: 'say', text: '' }],
+    ['+ ask', { type: 'ask', capture: '', text: '' }],
+    ['+ branch', { type: 'branch', on: '', children: [] }],
+    ['+ if', { type: 'if', test: '', children: [] }],
+    ['+ goto', { type: 'goto', step: state.steps.length ? state.steps[0].id : '' }],
+    ['+ end', { type: 'end', reason: '' }],
+  ];
+  for (const [label, template] of types) {
+    const btn = document.createElement('button');
+    btn.textContent = label;
+    btn.onclick = () => { siblings.push(JSON.parse(JSON.stringify(template))); render(); };
+    bar.appendChild(btn);
+  }
+  return bar;
+}
+
+// --- Helpers ---
+function elActions(siblings, idx) {
+  const wrap = document.createElement('div');
+  wrap.className = 'el-actions';
+  if (idx > 0) wrap.appendChild(mkBtn('↑', () => { swap(siblings, idx, idx - 1); render(); }));
+  if (idx < siblings.length - 1) wrap.appendChild(mkBtn('↓', () => { swap(siblings, idx, idx + 1); render(); }));
+  wrap.appendChild(mkBtn('✕', () => { deleteWithUndo(siblings, idx, siblings[idx].type + ' element'); }));
+  return wrap;
+}
+
+function mkBtn(label, onclick) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = onclick;
+  return b;
+}
+
+function swap(arr, i, j) {
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+}
+
+// --- Undo Toast ---
+const UNDO_DURATION = 5000;
+let activeToastTimeout = null;
+
+function deleteWithUndo(arr, idx, label) {
+  const removed = arr.splice(idx, 1)[0];
+  render();
+  showUndoToast(label + ' deleted', () => {
+    arr.splice(idx, 0, removed);
+    render();
+  });
+}
+
+function showUndoToast(message, undoFn) {
+  const container = document.getElementById('toast-container');
+
+  if (activeToastTimeout) clearTimeout(activeToastTimeout);
+  container.innerHTML = '';
+
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.style.setProperty('--duration', UNDO_DURATION + 'ms');
+
+  const msg = document.createElement('span');
+  msg.textContent = message;
+  toast.appendChild(msg);
+
+  const undoBtn = document.createElement('button');
+  undoBtn.textContent = 'Undo';
+  undoBtn.onclick = () => {
+    clearTimeout(activeToastTimeout);
+    undoFn();
+    dismissToast(toast);
+  };
+  toast.appendChild(undoBtn);
+
+  const timer = document.createElement('div');
+  timer.className = 'toast-timer';
+  timer.innerHTML = '<div class="toast-timer-fill"></div>';
+  toast.appendChild(timer);
+
+  container.appendChild(toast);
+
+  activeToastTimeout = setTimeout(() => dismissToast(toast), UNDO_DURATION);
+}
+
+function dismissToast(toast) {
+  toast.classList.add('hiding');
+  toast.addEventListener('animationend', () => toast.remove());
+}
+
+loadState();
+</script>
+</body>
+</html>
